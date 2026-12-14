@@ -1,0 +1,60 @@
+{
+	"name": "@wawjs/react-core",
+	"version": "19.0.0",
+	"description": "React 19 essentials for App ITKP apps: a pre-render safe store, page meta (title, description, canonical, Open Graph), OS detection, an event emitter, theme mode and the startup screen.",
+	"license": "MIT",
+	"author": "Web Art Work",
+	"type": "module",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/WebArtWork/react-packages.git",
+		"directory": "packages/react-core"
+	},
+	"homepage": "https://react-app.webart.work/core",
+	"bugs": {
+		"url": "https://github.com/WebArtWork/react-packages/issues"
+	},
+	"keywords": [
+		"react",
+		"react 19",
+		"wawjs",
+		"app-itkp",
+		"ssr",
+		"prerender",
+		"seo",
+		"storage"
+	],
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		},
+		"./startup.css": "./startup.css"
+	},
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"files": [
+		"dist",
+		"README.md",
+		"AI.md",
+		"CHANGELOG.md",
+		"BREAKING.md",
+		"LICENSE",
+		"startup.css"
+	],
+	"sideEffects": [
+		"*.css"
+	],
+	"scripts": {
+		"build": "tsc -p tsconfig.build.json"
+	},
+	"peerDependencies": {
+		"react": "^19.0.0"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"engines": {
+		"node": ">=20"
+	}
+}

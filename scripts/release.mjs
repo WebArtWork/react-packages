@@ -1,0 +1,106 @@
+// Publishes every package whose version is not on npm yet, in dependency order. Run by
+// .github/workflows/release.yml when the Changesets release pull request is merged; never by hand.
+//
+// For each package: `npm publish ./packages/<name> --provenance --access public` (trusted publishing: npm takes
+// the identity from the workflow's OIDC token, no npm token is stored in the repository), then the tag
+// `<name>@<version>` and a `git-tag` event in the file in CHANGESETS_OUTPUT, which changesets/action reads to push
+// the tags and create a GitHub release per package. The path starts with `./`: a bare `packages/<name>` would be
+// read as a GitHub repository.
+//
+// `--dry-run` checks what would be published without publishing or tagging; `--skip-build` uses the dist folders
+// of an earlier build (CI builds first).
+import { spawnSync } from 'node:child_process';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { packages } from './build.mjs';
+
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const dryRun = process.argv.includes('--dry-run');
+const skipBuild = process.argv.includes('--skip-build');
+const isWindows = process.platform === 'win32';
+const npm = isWindows ? 'npm.cmd' : 'npm';
+
+// On Windows npm is a .cmd file, which runs only through cmd.exe.
+const run = (command, args, options = {}) => {
+	const result = spawnSync(
+		isWindows ? 'cmd.exe' : command,
+		isWindows ? ['/d', '/s', '/c', command, ...args] : args,
+		{ cwd: rootDir, encoding: 'utf8', ...options },
+	);
+
+	if (result.error) throw result.error;
+
+	return result;
+};
+
+const readJson = file =>
+	JSON.parse(readFileSync(path.join(rootDir, file), 'utf8').replace(/^﻿/, ''));
+
+const isPublished = (name, version) => {
+	const result = run(npm, ['view', `${name}@${version}`, 'version']);
+
+	return result.status === 0 && result.stdout.trim() === version;
+};
+
+if (!skipBuild) {
+	const build = run('node', ['scripts/build.mjs'], { stdio: 'inherit' });
+
+	if (build.status !== 0) process.exit(build.status ?? 1);
+}
+
+const published = [];
+
+for (const folder of packages) {
+	const dir = `packages/${folder}`;
+	const { name, version } = readJson(`${dir}/package.json`);
+
+	if (isPublished(name, version)) {
+		console.log(`${name}@${version} is already on npm.`);
+		continue;
+	}
+
+	if (!existsSync(path.join(rootDir, dir, 'dist', 'index.js'))) {
+		console.error(`${dir}/dist/index.js is missing; the build did not produce ${name}.`);
+		process.exit(1);
+	}
+
+	if (dryRun) {
+		console.log(`Would publish ${name}@${version} from ${dir}.`);
+		continue;
+	}
+
+	console.log(`\n=== Publishing ${name}@${version} ===`);
+	const publish = run(npm, ['publish', `./${dir}`, '--provenance', '--access', 'public'], {
+		stdio: 'inherit',
+	});
+
+	if (publish.status !== 0) {
+		console.error(
+			`Publishing ${name}@${version} failed. Packages published before it stay published.`,
+		);
+		process.exit(publish.status ?? 1);
+	}
+
+	const tag = `${name}@${version}`;
+
+	if (run('git', ['tag', '--list', tag]).stdout.trim() !== tag) run('git', ['tag', tag]);
+
+	if (process.env.CHANGESETS_OUTPUT) {
+		appendFileSync(
+			process.env.CHANGESETS_OUTPUT,
+			JSON.stringify({ type: 'git-tag', tag, packageName: name }) + '\n',
+		);
+	}
+
+	console.log(`New tag: ${tag}`);
+	published.push(tag);
+}
+
+console.log(
+	dryRun
+		? '\nDry run: nothing was published.'
+		: published.length
+			? `\nPublished: ${published.join(', ')}`
+			: '\nNothing to publish.',
+);

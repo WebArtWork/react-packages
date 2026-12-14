@@ -1,0 +1,57 @@
+{
+	"name": "@wawjs/react-translate",
+	"version": "19.0.0",
+	"description": "Translations for React 19 apps: dictionaries keyed by the English text, a saved language and hydration that matches pre-rendered HTML.",
+	"license": "MIT",
+	"author": "Web Art Work",
+	"type": "module",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/WebArtWork/react-packages.git",
+		"directory": "packages/react-translate"
+	},
+	"homepage": "https://react-app.webart.work/translate",
+	"bugs": {
+		"url": "https://github.com/WebArtWork/react-packages/issues"
+	},
+	"keywords": [
+		"react",
+		"react 19",
+		"wawjs",
+		"app-itkp",
+		"i18n",
+		"translate"
+	],
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		}
+	},
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"files": [
+		"dist",
+		"README.md",
+		"AI.md",
+		"CHANGELOG.md",
+		"BREAKING.md",
+		"LICENSE"
+	],
+	"sideEffects": false,
+	"scripts": {
+		"build": "tsc -p tsconfig.build.json"
+	},
+	"peerDependencies": {
+		"react": "^19.0.0"
+	},
+	"dependencies": {
+		"@wawjs/react-core": "^19.0.0"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"engines": {
+		"node": ">=20"
+	}
+}
