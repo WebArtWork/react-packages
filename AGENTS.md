@@ -49,7 +49,8 @@ Planned when a template or app needs them: `react-http` (API calls with problem-
    never merge, publish or tag.
 
 A new package: add it to `workspaces` in `package.json` and to `packages` in `scripts/build.mjs` (dependency
-order), publish its first version by hand once (npm cannot trust a package that does not exist), then the owner
+order), and to `paths` in the root `tsconfig.json` when another package imports it (the type check reads
+sources, not builds), publish its first version by hand once (npm cannot trust a package that does not exist), then the owner
 runs `npx -y npm@latest trust github @wawjs/<name> --repository WebArtWork/react-packages --file release.yml
 --allow-publish`.
 
