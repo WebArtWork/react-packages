@@ -59,5 +59,5 @@ runs `npx -y npm@latest trust github @wawjs/<name> --repository WebArtWork/react
 packages/<name>/src/        sources and specs
 packages/<name>/dist/       build output (tsc), published
 scripts/build.mjs           builds every package in dependency order
-scripts/release.mjs         publishes the versions npm does not have (run by release.yml)
+scripts/release.mjs         publishes the versions npm does not have, tags them (run by release.yml)
 ```

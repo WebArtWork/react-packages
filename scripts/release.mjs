@@ -7,6 +7,9 @@
 // the tags and create a GitHub release per package. The path starts with `./`: a bare `packages/<name>` would be
 // read as a GitHub repository.
 //
+// A version that is on npm but has no tag on origin (the first versions were published by hand, or a rerun after
+// tagging failed) gets its tag and GitHub release without being published again.
+//
 // `--dry-run` checks what would be published without publishing or tagging; `--skip-build` uses the dist folders
 // of an earlier build (CI builds first).
 import { spawnSync } from 'node:child_process';
@@ -49,6 +52,27 @@ if (!skipBuild) {
 	if (build.status !== 0) process.exit(build.status ?? 1);
 }
 
+// Tags a release and tells changesets/action, which pushes the tag and creates the GitHub release.
+const tagAndReport = (name, version) => {
+	const tag = `${name}@${version}`;
+
+	if (run('git', ['tag', '--list', tag]).stdout.trim() !== tag) run('git', ['tag', tag]);
+
+	if (process.env.CHANGESETS_OUTPUT) {
+		appendFileSync(
+			process.env.CHANGESETS_OUTPUT,
+			JSON.stringify({ type: 'git-tag', tag, packageName: name }) + '\n',
+		);
+	}
+
+	console.log(`New tag: ${tag}`);
+
+	return tag;
+};
+
+const tagIsPushed = tag =>
+	run('git', ['ls-remote', '--tags', 'origin', `refs/tags/${tag}`]).stdout.trim() !== '';
+
 const published = [];
 
 for (const folder of packages) {
@@ -56,7 +80,14 @@ for (const folder of packages) {
 	const { name, version } = readJson(`${dir}/package.json`);
 
 	if (isPublished(name, version)) {
-		console.log(`${name}@${version} is already on npm.`);
+		// A version published by hand, or a rerun after tagging failed: finish its tag and release.
+		if (!dryRun && !tagIsPushed(`${name}@${version}`)) {
+			published.push(tagAndReport(name, version));
+			console.log(`${name}@${version} was on npm without a tag; tagged it.`);
+		} else {
+			console.log(`${name}@${version} is already on npm.`);
+		}
+
 		continue;
 	}
 
@@ -82,25 +113,13 @@ for (const folder of packages) {
 		process.exit(publish.status ?? 1);
 	}
 
-	const tag = `${name}@${version}`;
-
-	if (run('git', ['tag', '--list', tag]).stdout.trim() !== tag) run('git', ['tag', tag]);
-
-	if (process.env.CHANGESETS_OUTPUT) {
-		appendFileSync(
-			process.env.CHANGESETS_OUTPUT,
-			JSON.stringify({ type: 'git-tag', tag, packageName: name }) + '\n',
-		);
-	}
-
-	console.log(`New tag: ${tag}`);
-	published.push(tag);
+	published.push(tagAndReport(name, version));
 }
 
 console.log(
 	dryRun
 		? '\nDry run: nothing was published.'
 		: published.length
-			? `\nPublished: ${published.join(', ')}`
+			? `\nReleased: ${published.join(', ')}`
 			: '\nNothing to publish.',
 );
